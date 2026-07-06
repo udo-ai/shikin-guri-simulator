@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="現預金・毎月の入金・出金・借入返済を入れるだけ。あと何ヶ月で資金がショートするかをグラフで無料シミュレーション。中小企業の資金繰りを見える化します。">
+<title>資金繰りショート予測シミュレーター｜うどう公認会計士税理士事務所</title>
+<style>
+  :root{
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --ink:#1f2d3d;
+    --sub:#5b6b7f;
+    --line:#e2e8f0;
+    --brand:#1877c9;
+    --brand-d:#0f5fa6;
+    --safe:#1a9c6e;
+    --safe-bg:#e7f6ef;
+    --warn:#e8663d;
+    --warn-bg:#fdeee7;
+    --danger:#d43d3d;
+    --shadow:0 6px 22px rgba(31,45,61,.08);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;
+    line-height:1.75;-webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+  header.hero{text-align:center;padding:22px 14px 6px}
+  header.hero .emoji{font-size:34px;line-height:1}
+  header.hero h1{font-size:23px;margin:8px 0 4px;letter-spacing:.02em}
+  header.hero p.sub{margin:0;color:var(--sub);font-size:14px}
+  .note-pre{
+    background:#eef4fb;border:1px solid #d8e6f5;border-radius:12px;
+    padding:12px 14px;font-size:12.5px;color:#3a556e;margin:18px 0 10px;
+  }
+  .note-pre b{color:var(--brand-d)}
+  .card{
+    background:var(--card);border-radius:16px;box-shadow:var(--shadow);
+    padding:20px 18px;margin:16px 0;
+  }
+  .card h2{font-size:16px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .field{margin:14px 0}
+  .field .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+  .field .lbl .name{font-size:14px;font-weight:600}
+  .field .lbl .hint{font-size:11.5px;color:var(--sub);font-weight:400}
+  .inputrow{display:flex;align-items:center;gap:10px}
+  .inputrow input[type=number]{
+    width:130px;font-size:17px;font-weight:700;text-align:right;
+    padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);
+    -moz-appearance:textfield;
+  }
+  .inputrow input[type=number]:focus{outline:none;border-color:var(--brand)}
+  .inputrow .unit{font-size:14px;color:var(--sub)}
+  input[type=range]{width:100%;margin:10px 0 0;accent-color:var(--brand);height:22px}
+  .result-head{
+    border-radius:14px;padding:18px 16px;margin-bottom:6px;text-align:center;
+  }
+  .result-head.safe{background:var(--safe-bg)}
+  .result-head.warn{background:var(--warn-bg)}
+  .result-head .big{font-size:22px;font-weight:800;line-height:1.4}
+  .result-head.safe .big{color:var(--safe)}
+  .result-head.warn .big{color:var(--warn)}
+  .result-head .small{font-size:13px;color:var(--sub);margin-top:6px}
+  .metrics{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+  .metric{flex:1 1 30%;min-width:110px;background:#f7fafd;border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center}
+  .metric .m-lbl{font-size:11.5px;color:var(--sub)}
+  .metric .m-val{font-size:19px;font-weight:800;margin-top:2px}
+  .metric .m-val.neg{color:var(--danger)}
+  .metric .m-val.pos{color:var(--safe)}
+  .chartbox{margin-top:8px}
+  .chartbox svg{width:100%;height:auto;display:block}
+  .legend{font-size:11.5px;color:var(--sub);text-align:center;margin-top:6px}
+  .tips{list-style:none;padding:0;margin:6px 0 0}
+  .tips li{position:relative;padding:8px 8px 8px 30px;font-size:13.5px;border-bottom:1px dashed var(--line)}
+  .tips li:last-child{border-bottom:none}
+  .tips li::before{content:"✓";position:absolute;left:8px;top:8px;color:var(--brand);font-weight:800}
+  .disclaimer{font-size:11.5px;color:var(--sub);background:#f7fafd;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px}
+  footer.cta{
+    background:linear-gradient(135deg,#1877c9,#0f5fa6);color:#fff;border-radius:18px;
+    padding:24px 20px;margin-top:26px;text-align:center;
+  }
+  footer.cta .office{font-size:16px;font-weight:800;margin-bottom:6px}
+  footer.cta p{margin:6px 0 16px;font-size:13.5px;opacity:.95}
+  footer.cta .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  footer.cta a.btn{
+    display:inline-block;background:#fff;color:var(--brand-d);text-decoration:none;
+    font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;
+  }
+  footer.cta a.btn.line{background:#06c755;color:#fff}
+  .foot-mini{text-align:center;font-size:11px;color:var(--sub);margin-top:16px;line-height:1.7}
+  @media (max-width:480px){
+    header.hero h1{font-size:19px}
+    .inputrow input[type=number]{width:110px;font-size:16px}
+    .result-head .big{font-size:19px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="emoji">💰📉</div>
+    <h1>資金繰りショート予測シミュレーター</h1>
+    <p class="sub">～「黒字なのに、なぜかお金が減っていく」を見える化～</p>
+  </header>
+
+  <div class="note-pre">
+    <b>使い方はカンタン。</b>下の4つの数字を入れるだけで、<b>あと何ヶ月で資金が尽きるか</b>を自動でグラフにします。
+    ざっくりした概算で、税務判断ではありません。金額はすべて<b>「万円」</b>単位で入力してください。
+  </div>
+
+  <!-- 入力 -->
+  <section class="card">
+    <h2>🏢 会社の情報を入力</h2>
+
+    <div class="field">
+      <div class="lbl"><span class="name">① 今の現預金残高</span><span class="hint">通帳・手元資金の合計</span></div>
+      <div class="inputrow"><input type="number" id="cash" value="1000" min="0" step="10"><span class="unit">万円</span></div>
+      <input type="range" id="cash_r" min="0" max="10000" step="10" value="1000">
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span class="name">② 毎月の入金</span><span class="hint">売上の入金など、月に入ってくるお金の平均</span></div>
+      <div class="inputrow"><input type="number" id="in" value="800" min="0" step="10"><span class="unit">万円</span></div>
+      <input type="range" id="in_r" min="0" max="5000" step="10" value="800">
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span class="name">③ 毎月の出金</span><span class="hint">仕入・人件費・家賃・経費など、月に出ていくお金</span></div>
+      <div class="inputrow"><input type="number" id="out" value="820" min="0" step="10"><span class="unit">万円</span></div>
+      <input type="range" id="out_r" min="0" max="5000" step="10" value="820">
+    </div>
+
+    <div class="field">
+      <div class="lbl"><span class="name">④ 毎月の借入返済</span><span class="hint">元金＋利息の毎月の返済額（なければ0）</span></div>
+      <div class="inputrow"><input type="number" id="loan" value="50" min="0" step="5"><span class="unit">万円</span></div>
+      <input type="range" id="loan_r" min="0" max="1000" step="5" value="50">
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="card">
+    <h2>📊 シミュレーション結果</h2>
+
+    <div class="result-head" id="verdict">
+      <div class="big" id="verdict_big">—</div>
+      <div class="small" id="verdict_small"></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="m-lbl">毎月のネット収支</div>
+        <div class="m-val" id="m_net">—</div>
+      </div>
+      <div class="metric">
+        <div class="m-lbl">資金ショート予測</div>
+        <div class="m-val" id="m_short">—</div>
+      </div>
+      <div class="metric">
+        <div class="m-lbl">24ヶ月後の残高</div>
+        <div class="m-val" id="m_end">—</div>
+      </div>
+    </div>
+
+    <div class="chartbox">
+      <svg id="chart" viewBox="0 0 700 320" role="img" aria-label="月末残高の推移グラフ"></svg>
+      <div class="legend">横軸：今月からの月数　／　縦軸：月末の現預金残高（万円）　／　<span style="color:#d43d3d">赤い線</span>を下回ると資金ショート</div>
+    </div>
+  </section>
+
+  <!-- 打ち手 -->
+  <section class="card">
+    <h2>💡 資金を持たせる一般的な打ち手</h2>
+    <ul class="tips">
+      <li><b>入金を早める</b>：請求サイトの短縮、前受金・着手金の設定、回収の前倒し</li>
+      <li><b>出金を遅らせる／減らす</b>：支払サイトの見直し、固定費の棚卸し、不要在庫の圧縮</li>
+      <li><b>借入を整える</b>：返済期間の長期化・借換え、資金余力があるうちの追加調達</li>
+      <li><b>先を読む</b>：賞与・納税・設備投資など「年に数回の大きな支出」を月次で先取り把握する</li>
+    </ul>
+    <div class="disclaimer">
+      ※ このツールは、毎月の収支が一定と仮定した<b>ざっくりの概算</b>です。実際の資金繰りは、季節変動・賞与・消費税や法人税の納付・設備投資などで大きく上下します。
+      「黒字なのに資金が足りない」の本当の原因は、こうした<b>月ごとの凸凹</b>にあることがほとんどです。正確な資金繰り表の作成や毎月のモニタリングは、専門家にご相談ください。これは税務・財務のアドバイスを断定するものではありません。
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <footer class="cta">
+    <div class="office">うどう公認会計士税理士事務所</div>
+    <p>公認会計士が代表を務め、売上1〜10億円規模の会社の<br><b>翌月早期の月次決算・予実分析・資金繰り管理</b>を得意としています。<br>「数字を答え合わせで終わらせず、次の一手につなげる」——そんな伴走をご希望の方へ。</p>
+    <div class="btns">
+      <a class="btn" href="https://udo.tkcnf.com/" target="_blank" rel="noopener">▶ 事務所サイトを見る</a>
+      <a class="btn line" href="https://udo.tkcnf.com/" target="_blank" rel="noopener">LINEで気軽に相談</a>
+    </div>
+  </footer>
+
+  <div class="foot-mini">
+    © うどう公認会計士税理士事務所　｜　本ツールの計算結果は概算であり、その利用によって生じたいかなる結果についても責任を負いかねます。
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var MONTHS = 24;
+  var ids = ["cash","in","out","loan"];
+
+  // number と range を相互同期
+  ids.forEach(function(id){
+    var n = document.getElementById(id);
+    var r = document.getElementById(id+"_r");
+    n.addEventListener("input", function(){
+      // レンジ上限を超えたら number 側の値を優先（レンジは上限で止める）
+      if(parseFloat(n.value) <= parseFloat(r.max)) r.value = n.value;
+      calc();
+    });
+    r.addEventListener("input", function(){ n.value = r.value; calc(); });
+  });
+
+  function yen(man){
+    // man = 万円。読みやすく整形
+    var v = Math.round(man);
+    if(Math.abs(v) >= 10000){
+      var oku = v/10000;
+      return (Math.round(oku*100)/100).toLocaleString() + "億円";
+    }
+    return v.toLocaleString() + "万円";
+  }
+
+  function calc(){
+    var cash = num("cash"), inc = num("in"), out = num("out"), loan = num("loan");
+    var net = inc - out - loan;
+
+    // 24ヶ月の月末残高を作る（今月=0地点の残高から）
+    var series = [cash];
+    for(var m=1;m<=MONTHS;m++){ series.push(series[m-1] + net); }
+
+    // 最初にマイナスになる月
+    var shortMonth = -1;
+    for(var i=1;i<series.length;i++){ if(series[i] < 0){ shortMonth = i; break; } }
+
+    // 表示：判定
+    var vBox = document.getElementById("verdict");
+    var vBig = document.getElementById("verdict_big");
+    var vSm  = document.getElementById("verdict_small");
+
+    var now = new Date();
+    function futureLabel(monthsAhead){
+      var d = new Date(now.getFullYear(), now.getMonth()+monthsAhead, 1);
+      return d.getFullYear()+"年"+(d.getMonth()+1)+"月頃";
+    }
+
+    if(net >= 0){
+      vBox.className = "result-head safe";
+      vBig.textContent = "✅ 当面、資金はショートしない見込みです";
+      vSm.textContent = "毎月お金が" + (net>0? "増えていく" : "減らない") + "計算です（月 " + yen(net) + " のプラス）。この調子を維持しましょう。";
+    } else if(shortMonth === -1){
+      vBox.className = "result-head safe";
+      vBig.textContent = "✅ 今後24ヶ月は資金がもつ見込みです";
+      vSm.textContent = "ただし毎月 " + yen(-net) + " ずつ減っています。25ヶ月目以降は要注意です。";
+    } else {
+      vBox.className = "result-head warn";
+      vBig.textContent = "⚠️ あと " + shortMonth + "ヶ月（" + futureLabel(shortMonth) + "）で資金がショートする見込みです";
+      vSm.textContent = "毎月 " + yen(-net) + " ずつ現預金が減っています。早めの手当てをおすすめします。";
+    }
+
+    // メトリクス
+    setMetric("m_net", (net>=0?"＋":"▲") + yen(Math.abs(net)) + "/月", net>=0?"pos":"neg");
+    if(net >= 0){
+      setMetric("m_short", "なし", "pos");
+    } else if(shortMonth === -1){
+      setMetric("m_short", "24ヶ月超", "");
+    } else {
+      setMetric("m_short", "あと"+shortMonth+"ヶ月", "neg");
+    }
+    var end = series[MONTHS];
+    setMetric("m_end", (end<0?"▲":"") + yen(Math.abs(end)), end<0?"neg":(end>cash?"pos":""));
+
+    drawChart(series, shortMonth);
+  }
+
+  function num(id){ var v = parseFloat(document.getElementById(id).value); return isNaN(v)?0:v; }
+  function setMetric(id, text, cls){
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = "m-val" + (cls? " "+cls : "");
+  }
+
+  function drawChart(series, shortMonth){
+    var W=700, H=320, padL=54, padR=16, padT=18, padB=34;
+    var n = series.length;                 // 25 points (0..24)
+    var maxV = Math.max.apply(null, series);
+    var minV = Math.min.apply(null, series);
+    if(maxV < 0) maxV = 0;
+    if(minV > 0) minV = 0;
+    if(maxV === minV) maxV = minV + 100;   // ゼロ割回避
+    var pad = (maxV - minV) * 0.08;
+    maxV += pad; minV -= pad;
+
+    function x(i){ return padL + (W-padL-padR) * (i/(n-1)); }
+    function y(v){ return padT + (H-padT-padB) * (1 - (v-minV)/(maxV-minV)); }
+
+    var svg = "";
+    // グリッド + Y目盛（4分割）
+    for(var g=0; g<=4; g++){
+      var gv = minV + (maxV-minV)*g/4;
+      var gy = y(gv);
+      svg += '<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="#eef2f7" stroke-width="1"/>';
+      svg += '<text x="'+(padL-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" font-size="11" fill="#8595a7">'+shortMan(gv)+'</text>';
+    }
+    // ゼロライン（赤）
+    var zy = y(0);
+    svg += '<line x1="'+padL+'" y1="'+zy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+zy.toFixed(1)+'" stroke="#d43d3d" stroke-width="1.5" stroke-dasharray="5 4"/>';
+    svg += '<text x="'+(W-padR)+'" y="'+(zy-5).toFixed(1)+'" text-anchor="end" font-size="10.5" fill="#d43d3d">資金ショート ライン（0）</text>';
+
+    // 面（塗り）
+    var area = "M "+x(0).toFixed(1)+" "+y(series[0]).toFixed(1);
+    for(var i=1;i<n;i++){ area += " L "+x(i).toFixed(1)+" "+y(series[i]).toFixed(1); }
+    area += " L "+x(n-1).toFixed(1)+" "+zy.toFixed(1)+" L "+x(0).toFixed(1)+" "+zy.toFixed(1)+" Z";
+    svg += '<path d="'+area+'" fill="rgba(24,119,201,.10)"/>';
+
+    // 折れ線
+    var line = "M "+x(0).toFixed(1)+" "+y(series[0]).toFixed(1);
+    for(var j=1;j<n;j++){ line += " L "+x(j).toFixed(1)+" "+y(series[j]).toFixed(1); }
+    svg += '<path d="'+line+'" fill="none" stroke="#1877c9" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+
+    // X目盛（0,6,12,18,24ヶ月）
+    [0,6,12,18,24].forEach(function(mm){
+      svg += '<text x="'+x(mm).toFixed(1)+'" y="'+(H-12)+'" text-anchor="middle" font-size="11" fill="#8595a7">'+(mm===0?"今":mm+"ヶ月")+'</text>';
+    });
+
+    // ショート地点マーカー
+    if(shortMonth !== -1){
+      var sx = x(shortMonth), sy = y(series[shortMonth]);
+      svg += '<circle cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="6" fill="#e8663d" stroke="#fff" stroke-width="2"/>';
+      var lx = Math.min(sx, W-padR-70);
+      svg += '<rect x="'+(lx-2).toFixed(1)+'" y="'+(sy-30).toFixed(1)+'" width="86" height="20" rx="6" fill="#e8663d"/>';
+      svg += '<text x="'+(lx+41).toFixed(1)+'" y="'+(sy-16).toFixed(1)+'" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">'+shortMonth+'ヶ月でショート</text>';
+    }
+
+    document.getElementById("chart").innerHTML = svg;
+  }
+
+  function shortMan(man){
+    var v = Math.round(man);
+    if(Math.abs(v) >= 10000) return (Math.round(v/1000)/10)+"億";
+    return v.toLocaleString();
+  }
+
+  calc();
+})();
+</script>
+</body>
+</html>
