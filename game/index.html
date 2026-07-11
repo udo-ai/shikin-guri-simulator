@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="会社をつくろう!〜税理士といく起業の冒険〜 レトロRPG風の起業体験ゲーム。約10分でクリア。">
+<title>かいしゃを つくろう!〜ぜいりしと いく きぎょうの ぼうけん〜</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gb0:#0f380f; /* darkest */
+    --gb1:#306230;
+    --gb2:#8bac0f;
+    --gb3:#9bbc0f; /* lightest */
+    --shell:#23252b;
+    --shell2:#2e3138;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--shell);
+    font-family:"DotGothic16","Hiragino Maru Gothic ProN","BIZ UDGothic","Yu Gothic",Meiryo,monospace,sans-serif;
+    color:var(--gb3);
+    overflow:hidden;
+    touch-action:none;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    user-select:none; -webkit-user-select:none;
+  }
+  #stageWrap{
+    position:relative;
+    width:min(100vw, calc((100vh - 150px) * 10 / 9), 640px);
+    aspect-ratio:10/9;
+    background:var(--gb3);
+    border:4px solid #0a0c0a;
+    border-radius:6px;
+    box-shadow:0 0 0 8px var(--shell2), 0 12px 40px rgba(0,0,0,.6);
+  }
+  @media (min-width:900px) and (min-height:800px){
+    #stageWrap{ width:min(100vw, 640px); }
+  }
+  canvas#screen{
+    position:absolute; inset:0; width:100%; height:100%;
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    display:block;
+  }
+  /* ---------- GB-style text UI ---------- */
+  .gbbox{
+    position:absolute;
+    background:var(--gb3);
+    border:3px solid var(--gb0);
+    box-shadow:inset 0 0 0 2px var(--gb3), inset 0 0 0 4px var(--gb0);
+    color:var(--gb0);
+    padding:10px 12px;
+    line-height:1.65;
+  }
+  #hud{
+    position:absolute; top:2%; left:2%; right:2%;
+    display:flex; justify-content:space-between; gap:6px;
+    pointer-events:none; z-index:5;
+    font-size:clamp(9px, 2.6cqw, 14px);
+  }
+  #stageWrap{container-type:size;}
+  .hudchip{
+    background:var(--gb3); color:var(--gb0);
+    border:2px solid var(--gb0);
+    padding:1px 7px 2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    max-width:68%;
+  }
+  #dlg{
+    left:2%; right:2%; bottom:2%;
+    min-height:31%;
+    font-size:clamp(11px, 4.4cqw, 21px);
+    display:none; z-index:10;
+  }
+  #dlgName{
+    position:absolute; top:-1.5em; left:6px;
+    background:var(--gb3); border:2px solid var(--gb0);
+    padding:0 8px; font-size:.85em; display:none;
+  }
+  #dlgText{min-height:2.6em; white-space:pre-wrap; word-break:break-word;}
+  #dlgNext{
+    position:absolute; right:10px; bottom:4px;
+    animation:bob .6s steps(2) infinite;
+    display:none;
+  }
+  @keyframes bob{0%{transform:translateY(0)}100%{transform:translateY(3px)}}
+  #choices{
+    right:2%; bottom:36%;
+    font-size:clamp(11px, 4.4cqw, 21px);
+    display:none; z-index:11;
+    min-width:38%;
+  }
+  #choices .opt{padding:1px 4px 1px 1.2em; position:relative; white-space:nowrap;}
+  #choices .opt.sel::before{content:"▶"; position:absolute; left:0; font-size:.8em; top:.25em;}
+  /* battle UI */
+  #battleUI{position:absolute; inset:0; display:none; z-index:8;}
+  #enemyBox{ top:4%; left:3%; min-width:44%; font-size:clamp(10px,3.8cqw,18px); padding:6px 10px;}
+  #allyBox{ bottom:33.5%; right:3%; min-width:44%; font-size:clamp(10px,3.8cqw,18px); padding:6px 10px;}
+  .hpline{display:flex; align-items:center; gap:4px; font-size:.8em;}
+  .hpbar{flex:1; height:7px; border:2px solid var(--gb0); background:var(--gb3); position:relative;}
+  .hpbar i{position:absolute; inset:0; background:var(--gb0); transform-origin:left; transition:transform .5s steps(12);}
+  #battleMenu{
+    left:2%; right:2%; bottom:2%; min-height:31%;
+    display:none; z-index:12;
+    font-size:clamp(10px, 3.9cqw, 19px);
+  }
+  #battleMenu .grid{display:grid; grid-template-columns:1fr 1fr; gap:2px 10px;}
+  #battleMenu .opt{padding:1px 2px 1px 1.15em; position:relative; white-space:nowrap;}
+  #battleMenu .opt.sel::before{content:"▶"; position:absolute; left:0; top:.25em; font-size:.8em;}
+  /* title */
+  #title{
+    position:absolute; inset:0; z-index:20;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; color:var(--gb0); gap:2.5cqh;
+    background:transparent;
+    padding-bottom:26%;
+  }
+  #title h1{
+    font-size:clamp(20px, 9cqw, 44px); margin:0; line-height:1.35;
+    text-shadow:2px 2px 0 var(--gb2);
+    letter-spacing:.04em;
+  }
+  #title .sub{font-size:clamp(10px, 3.6cqw, 17px); letter-spacing:.12em;}
+  #title .press{font-size:clamp(11px, 4cqw, 19px); animation:blink 1.1s steps(2) infinite; margin-top:2cqh;}
+  #title .credit{position:absolute; bottom:3%; font-size:clamp(8px, 2.6cqw, 12px); letter-spacing:.06em;}
+  @keyframes blink{0%{opacity:1}100%{opacity:0}}
+  /* fade */
+  #fader{position:absolute; inset:0; background:var(--gb0); opacity:0; pointer-events:none; transition:opacity .35s steps(4); z-index:30;}
+  /* ending */
+  #ending{
+    position:absolute; inset:0; z-index:25; display:none;
+    background:var(--gb0); color:var(--gb3);
+    overflow:hidden;
+  }
+  #creditScroll{
+    position:absolute; left:0; right:0; top:100%;
+    text-align:center; font-size:clamp(11px, 4cqw, 20px); line-height:2.1;
+  }
+  #creditScroll h2{font-size:1.6em; margin:.4em 0;}
+  #creditScroll .role{font-size:.75em; opacity:.75; letter-spacing:.15em;}
+  #creditScroll .name{font-size:1.15em; margin-bottom:1.2em;}
+  #endCard{
+    position:absolute; inset:0; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:2.2cqh;
+    text-align:center; font-size:clamp(11px, 4cqw, 20px); padding:5%;
+  }
+  #endCard .btn{
+    border:3px solid var(--gb3); padding:6px 22px; cursor:pointer;
+    animation:blink 1.2s steps(2) infinite;
+  }
+  /* controls */
+  #controls{
+    width:min(100vw, 640px);
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px 18px 10px; gap:10px;
+  }
+  #dpad{position:relative; width:132px; height:132px; flex:none;}
+  .dbtn{
+    position:absolute; width:44px; height:44px;
+    background:#191b1f; border:2px solid #3a3e46; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    color:#6b7280; font-size:16px;
+  }
+  .dbtn:active,.dbtn.on{background:#0e0f12; color:var(--gb2); border-color:var(--gb1);}
+  #d-up{left:44px; top:0;} #d-down{left:44px; top:88px;}
+  #d-left{left:0; top:44px;} #d-right{left:88px; top:44px;}
+  #abbtns{display:flex; gap:14px; align-items:center; flex:none;}
+  .abtn{
+    width:58px; height:58px; border-radius:50%;
+    background:#191b1f; border:2px solid #3a3e46; color:#6b7280;
+    display:flex; align-items:center; justify-content:center;
+    font-size:19px; font-weight:bold;
+  }
+  .abtn:active,.abtn.on{background:#0e0f12; color:var(--gb2); border-color:var(--gb1);}
+  #keyhint{
+    color:#5a5f68; font-size:11px; text-align:center; line-height:1.7;
+    flex:1;
+  }
+  @media (hover:hover) and (pointer:fine){
+    /* desktop: shrink pads, show key hints */
+    #dpad{transform:scale(.8); transform-origin:left center;}
+  }
+</style>
+</head>
+<body>
+<div id="stageWrap">
+  <canvas id="screen" width="160" height="144"></canvas>
+  <div id="hud">
+    <div class="hudchip" id="objChip">▶ ---</div>
+    <div class="hudchip" id="moneyChip">¥500,000</div>
+  </div>
+
+  <div id="battleUI">
+    <div class="gbbox" id="enemyBox">
+      <div id="enemyName">シキングリー</div>
+      <div class="hpline">HP<div class="hpbar"><i id="enemyHp"></i></div></div>
+    </div>
+    <div class="gbbox" id="allyBox">
+      <div>しゃちょう(あなた)</div>
+      <div class="hpline">きあい<div class="hpbar"><i id="allyHp"></i></div></div>
+    </div>
+  </div>
+  <div class="gbbox" id="battleMenu"><div class="grid" id="battleOpts"></div></div>
+
+  <div class="gbbox" id="choices"></div>
+  <div class="gbbox" id="dlg">
+    <div id="dlgName"></div>
+    <div id="dlgText"></div>
+    <div id="dlgNext">▼</div>
+  </div>
+
+  <div id="title">
+    <div class="sub">─ うどうかいけいじむしょ presents ─</div>
+    <h1>かいしゃを<br>つくろう!</h1>
+    <div class="sub">〜ぜいりしと いく きぎょうの ぼうけん〜</div>
+    <div class="press">PRESS START (タップ / Zキー)</div>
+    <div class="credit">©2026 UDO CPA OFFICE ／ やく10ぷんで クリアできます</div>
+  </div>
+
+  <div id="ending">
+    <div id="creditScroll"></div>
+    <div id="endCard"></div>
+  </div>
+
+  <div id="fader"></div>
+</div>
+
+<div id="controls">
+  <div id="dpad">
+    <div class="dbtn" id="d-up">▲</div>
+    <div class="dbtn" id="d-left">◀</div>
+    <div class="dbtn" id="d-right">▶</div>
+    <div class="dbtn" id="d-down">▼</div>
+  </div>
+  <div id="keyhint">いどう:じゅうじキー/WASD<br>けってい:Z・Enter　もどる:X</div>
+  <div id="abbtns">
+    <div class="abtn" id="btnB">B</div>
+    <div class="abtn" id="btnA">A</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================
+   かいしゃを つくろう! — GB-style entrepreneurship RPG
+   ========================================================= */
+
+/* ---------- palette ---------- */
+const PAL = ["#0f380f", "#306230", "#8bac0f", "#9bbc0f"];
+const TILE = 16, VW = 10, VH = 9;
+const cv = document.getElementById("screen");
+const cx = cv.getContext("2d");
+cx.imageSmoothingEnabled = false;
+
+/* ---------- pixel art helpers ---------- */
+function blankTile(c){ return Array.from({length:16}, () => String(c).repeat(16)); }
+function setPx(rows, x, y, c){
+  rows[y] = rows[y].substring(0,x) + c + rows[y].substring(x+1);
+}
+function speckle(base, dot, pts){
+  const t = blankTile(base);
+  for(const [x,y] of pts) setPx(t, x, y, dot);
+  return t;
+}
+/* pre-render art to offscreen canvases */
+function bake(rows, scale=1){
+  const h = rows.length, w = rows[0].length;
+  const c = document.createElement("canvas");
+  c.width = w*scale; c.height = h*scale;
+  const g = c.getContext("2d");
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const ch = rows[y][x];
+    if(ch === "." ) continue;
+    g.fillStyle = PAL[+ch];
+    g.fillRect(x*scale, y*scale, scale, scale);
+  }
+  return c;
+}
+function mirror(rows){
+  return rows.map(r => r.split("").reverse().join(""));
+}
+
+/* ---------- tile art ---------- */
+const T = {};
+
+T.grass = speckle(2,1,[[3,3],[11,6],[6,12],[13,13]]);
+T.path  = speckle(3,2,[[0,0],[15,0],[0,15],[15,15],[7,8],[12,3],[4,12]]);
+
+T.tree = [
+"2222330000332222",
+"2230022222200322",
+"2302222222222032",
+"3022221122222203",
+"0222112222112220",
+"0221222222221220",
+"0222222112222220",
+"0122222222222210",
+"0112212222122110",
+"0011122222111100",
+"2001112211110022",
+"2200011111000222",
+"2222011111022222",
+"2222001110022222",
+"2220011111002222",
+"2222222222222222"];
+
+T.flower0 = (()=>{ const t = blankTile(2);
+  const petals=[[7,4],[8,4],[5,6],[6,5],[9,5],[10,6],[5,8],[10,8],[6,9],[9,9],[7,10],[8,10]];
+  for(const [x,y] of petals) setPx(t,x,y,"3");
+  setPx(t,7,6,"3");setPx(t,8,6,"3");setPx(t,7,8,"3");setPx(t,8,8,"3");
+  setPx(t,7,7,"0");setPx(t,8,7,"0");
+  setPx(t,7,11,"1");setPx(t,8,12,"1");setPx(t,7,13,"1");
+  setPx(t,3,13,"1");setPx(t,13,3,"1");
+  return t;})();
+T.flower1 = (()=>{ const t = T.flower0.map(r=>r);
+  const t2 = t.slice();  // shifted petals for shimmer
+  const u = blankTile(2);
+  const petals=[[7,5],[8,5],[6,6],[9,6],[6,8],[9,8],[7,9],[8,9]];
+  for(const [x,y] of petals) setPx(u,x,y,"3");
+  setPx(u,7,7,"0");setPx(u,8,7,"0");
+  setPx(u,7,10,"1");setPx(u,8,11,"1");setPx(u,7,12,"1");
+  setPx(u,3,13,"1");setPx(u,13,3,"1");
+  return u;})();
+
+T.roof = (()=>{ const t = blankTile(1);
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    if(y%4===0) setPx(t,x,y,"0");
+    else if((x + (y>=8?4:((y>=4&&y<8)?0:4)))%8===0) setPx(t,x,y,"0");
+  }
+  // top highlight
+  for(let x=0;x<16;x++) setPx(t,x,1,"2");
+  return t;})();
+
+T.wall = (()=>{ const t = blankTile(2);
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    if(y%8===7) setPx(t,x,y,"1");
+    else if((x + (y>=8?4:0))%8===7) setPx(t,x,y,"1");
+  }
+  for(let x=0;x<16;x++) setPx(t,x,0,"0");
+  return t;})();
+
+T.window = (()=>{ const t = T.wall.map(r=>r);
+  for(let y=3;y<12;y++)for(let x=3;x<13;x++) setPx(t,x,y, (y===3||y===11||x===3||x===12||x===7||x===8) ? "0" : "3");
+  return t;})();
+
+T.door = (()=>{ const t = T.wall.map(r=>r);
+  for(let y=2;y<16;y++)for(let x=2;x<14;x++){
+    setPx(t,x,y,(x===2||x===13||y===2)?"1":"0");
+  }
+  setPx(t,11,9,"3"); setPx(t,11,10,"3"); // knob
+  return t;})();
+
+T.sign = (()=>{ const t = T.grass.map(r=>r);
+  for(let y=2;y<9;y++)for(let x=1;x<15;x++) setPx(t,x,y,(y===2||y===8||x===1||x===14)?"0":"3");
+  for(const y of [4,6]) for(let x=3;x<13;x++) if(x%3!==0) setPx(t,x,y,"1");
+  for(let y=9;y<14;y++){setPx(t,7,y,"0");setPx(t,8,y,"0");}
+  return t;})();
+
+T.fence = (()=>{ const t = T.grass.map(r=>r);
+  for(let x=0;x<16;x++){ setPx(t,x,6,"1"); setPx(t,x,7,"0"); }
+  for(const px of [2,3,8,9,14,15]) for(let y=4;y<13;y++){ setPx(t,px,y, px%2===0?"1":"0"); }
+  return t;})();
+
+/* interiors */
+T.floor = (()=>{ const t = blankTile(3);
+  setPx(t,3,3,"2"); setPx(t,11,11,"2"); setPx(t,11,3,"2"); setPx(t,3,11,"2");
+  setPx(t,7,7,"2"); setPx(t,8,7,"2"); setPx(t,7,8,"2"); setPx(t,8,8,"2");
+  return t;})();
+
+T.iwall = (()=>{ const t = blankTile(2);
+  for(let x=0;x<16;x++){
+    setPx(t,x,0,"0"); setPx(t,x,1,"1"); setPx(t,x,2,"1");
+    setPx(t,x,13,"1"); setPx(t,x,14,"0");
+  }
+  return t;})();
+
+T.mat = (()=>{ const t = T.floor.map(r=>r);
+  for(let y=2;y<14;y++)for(let x=1;x<15;x++) setPx(t,x,y,(y===2||y===13||x===1||x===14)?"1":"3");
+  for(let y=5;y<11;y++)for(let x=4;x<12;x++) if((x+y)%2===0) setPx(t,x,y,"2");
+  return t;})();
+
+T.counter = (()=>{ const t = blankTile(3);
+  for(let x=0;x<16;x++){ setPx(t,x,0,"0"); setPx(t,x,5,"0"); setPx(t,x,4,"2"); }
+  for(let y=6;y<16;y++)for(let x=0;x<16;x++) setPx(t,x,y, y===15?"0" : ((x%8===0||x%8===7)?"0":"1"));
+  return t;})();
+
+T.desk = (()=>{ const t = blankTile(2);
+  for(let x=0;x<16;x++){ setPx(t,x,0,"0"); setPx(t,x,1,"3"); setPx(t,x,2,"3"); setPx(t,x,3,"3"); setPx(t,x,4,"0"); }
+  for(let y=5;y<16;y++)for(let x=0;x<16;x++) setPx(t,x,y, (y===15||x===0||x===15)?"0":"1");
+  // papers
+  setPx(t,4,1,"1");setPx(t,5,1,"1");setPx(t,4,2,"1");setPx(t,5,2,"1");
+  setPx(t,10,2,"0");setPx(t,11,2,"0");
+  return t;})();
+
+T.shelf = (()=>{ const t = blankTile(1);
+  for(let x=0;x<16;x++){ setPx(t,x,0,"0"); setPx(t,x,7,"0"); setPx(t,x,15,"0"); }
+  setPx(t,0,0,"0");
+  for(let y=0;y<16;y++){ setPx(t,0,y,"0"); setPx(t,15,y,"0"); }
+  for(let s=0;s<2;s++){
+    const top = s===0?1:8;
+    for(let x=1;x<15;x++){
+      const c = "23203223023203"[x-1];
+      const gap = 1 + ("1211212112121"[x % 13] === "2" ? 1 : 0);
+      for(let y=top+gap;y<top+7 && y<15;y++) setPx(t,x,y,c);
+    }
+  }
+  return t;})();
+
+T.plant = (()=>{ const t = T.floor.map(r=>r);
+  const leaf=[[7,2],[8,2],[5,3],[6,3],[9,3],[10,3],[4,4],[7,4],[8,4],[11,4],[5,5],[6,5],[9,5],[10,5],[7,5],[8,5],[6,6],[7,6],[8,6],[9,6]];
+  for(const [x,y] of leaf) setPx(t,x,y,"1");
+  setPx(t,7,3,"2");setPx(t,8,3,"2");setPx(t,6,4,"2");setPx(t,9,4,"2");
+  for(let y=7;y<9;y++){setPx(t,7,y,"0");setPx(t,8,y,"0");}
+  for(let y=9;y<14;y++)for(let x=5;x<11;x++) setPx(t,x,y,(y===9||y===13||x===5||x===10)?"0":"2");
+  return t;})();
+
+T.bedH = (()=>{ const t = blankTile(3); // pillow / headboard
+  for(let x=0;x<16;x++){setPx(t,x,0,"0");setPx(t,x,1,"1");}
+  for(let y=0;y<16;y++){setPx(t,0,y,"0");setPx(t,15,y,"0");}
+  for(let y=4;y<11;y++)for(let x=3;x<13;x++) setPx(t,x,y,(y===4||y===10||x===3||x===12)?"1":"3");
+  for(let y=12;y<16;y++)for(let x=1;x<15;x++) setPx(t,x,y,"2");
+  return t;})();
+T.bedF = (()=>{ const t = blankTile(2); // blanket
+  for(let y=0;y<16;y++){setPx(t,0,y,"0");setPx(t,15,y,"0");}
+  for(let x=1;x<15;x++){ setPx(t,x,2,"3"); setPx(t,x,3,"3"); }
+  for(let x=0;x<16;x++){setPx(t,x,13,"1");setPx(t,x,14,"1");setPx(t,x,15,"0");}
+  return t;})();
+
+T.table = (()=>{ const t = T.floor.map(r=>r);
+  for(let y=4;y<9;y++)for(let x=2;x<14;x++) setPx(t,x,y,(y===4||y===8||x===2||x===13)?"0":"3");
+  setPx(t,3,9,"0");setPx(t,12,9,"0");setPx(t,3,10,"0");setPx(t,12,10,"0");
+  // teapot
+  setPx(t,6,5,"1");setPx(t,7,5,"1");setPx(t,8,5,"1");setPx(t,6,6,"1");setPx(t,7,6,"1");setPx(t,8,6,"1");setPx(t,9,6,"1");setPx(t,5,6,"1");
+  setPx(t,7,4,"0");
+  return t;})();
+
+/* ---------- sprites ---------- */
+/* player: entrepreneur, dark hair, suit */
+const SP = {};
+SP.pDown0 = [
+"................",
+"....00000000....",
+"...0000000000...",
+"..000000000000..",
+"..000000000000..",
+"..003333333300..",
+"..033033330330..",
+"..033333333330..",
+"...3303333033...",
+"....33333333....",
+"...0113113110...",
+"..01111331111o..".replace("o","0"),
+"..31111331111 3.".replace(" 3","3"),
+"...0111111110...",
+"....011..110....",
+"....00....00....",
+"................"];
+SP.pDown1 = SP.pDown0.map((r,i)=> i>=13 ? (i===13?"....011.110....." : i===14?"....00..00......" : r) : r);
+SP.pUp0 = [
+"................",
+"....00000000....",
+"...0000000000...",
+"..000000000000..",
+"..000000000000..",
+"..000000000000..",
+"..000000000000..",
+"..000000000000..",
+"...0000000000...",
+"....00000000....",
+"...0111111110...",
+"..011111111110..",
+"..311111111113..",
+"...0111111110...",
+"....011..110....",
+"....00....00....",
+"................"];
+SP.pUp1 = SP.pUp0.map((r,i)=> i>=13 ? (i===13?".....011.110...." : i===14?"......00..00...." : r) : r);
+SP.pLeft0 = [
+"................",
+"....00000000....",
+"...0000000000...",
+"..000000000000..",
+"..000000000000..",
+"..003333330000..",
+"..030333300000..",
+"..033333330000..",
+"...3333330000...",
+"....33333300....",
+"...0111111100...",
+"..011111111100..",
+"..031111111100..",
+"...0111111110...",
+"....0110110.....",
+"....00..00......",
+"................"];
+SP.pLeft1 = SP.pLeft0.map((r,i)=> i===14 ? ".....011010....." : (i===15 ? ".....00.00......" : r));
+SP.pRight0 = mirror(SP.pLeft0);
+SP.pRight1 = mirror(SP.pLeft1);
+
+/* cat ツクネ */
+SP.cat0 = [
+"................",
+"................",
+"...1..1.........",
+"...11111........",
+"...13131........",
+"...11111....11..",
+"...31113...101..",
+"....111111111...",
+"...1111111111...",
+"...1111111111...",
+"...1111111111...",
+"....11....11....",
+"....10....10....",
+"................",
+"................",
+"................"];
+SP.cat1 = SP.cat0.map((r,i)=> (i>=2&&i<=12)? SP.cat0[i] : r).map((r,i)=>{
+  return r;});
+SP.cat1 = SP.cat0.map((r,i)=>{
+  if(i===2) return "................";
+  if(i>=3&&i<=12) return SP.cat0[i-1];
+  return r;
+});
+
+/* banker イケダ (glasses, slick hair) */
+SP.ikeda = [
+"................",
+"....00000000....",
+"...0000000000...",
+"..000000000000..",
+"..000111111000..",
+"..003333333300..",
+"..000330033000..",
+"..033033330330..",
+"...3333333333...",
+"....33311333....",
+"...0111001110...",
+"..011110011110..",
+"..311110011113..",
+"...0111111110...",
+"....011..110....",
+"....00....00....",
+"................"];
+
+/* ウドウ先生 (glasses, kind face, vest, teacup) */
+SP.udo = [
+"................",
+"....01111110....",
+"...0111111110...",
+"..011111111110..",
+"..013333333310..",
+"..003333333300..",
+"..000330033000..",
+"..033333333330..",
+"...3333113333...",
+"....33333333....",
+"...0222112220...",
+"..02221111222o..".replace("o","0"),
+"..32221111222 3.".replace(" 3","3"),
+"...0222222220...",
+"....022..220....",
+"....00....00....",
+"................"];
+
+/* 法務局 サトミ (bob hair, stamp) */
+SP.satomi = [
+"................",
+"....00000000....",
+"...0000000000...",
+"..000000000000..",
+"..000333333000..",
+"..003333333300..",
+"..003033330300..",
+"..003333333300..",
+"..00 333333 00..".replace(/ /g,"0"),
+"....33333333....",
+"...0333333330...",
+"..033311113330..",
+"..333311113333..",
+"...0333333330...",
+"....033..330....",
+"....00....00....",
+"................"];
+
+/* 商店街のおばちゃん マチコ */
+SP.machiko = [
+"................",
+"....01111110....",
+"...0111111110...",
+"..011111111110..",
+"..011333333110..",
+"..013333333310..",
+"..013033330310..",
+"..013333333310..",
+"...3333333333...",
+"....33333333....",
+"...0222222220...",
+"..022222222220..",
+"..322222222223..",
+"...0222222220...",
+"...0222222220...",
+"....00....00....",
+"................"];
+
+/* 先輩起業家 ゴロー (cap, arms crossed) */
+SP.goro = [
+"................",
+"....01111110....",
+"...0111111110...",
+"..0111111111100.",
+"..003333333300..",
+"..003333333300..",
+"..003033330300..",
+"..033333333330..",
+"...3333003333...",
+"....33333333....",
+"...0111111110...",
+"..013311113310..",
+"..013111111310..",
+"...0111111110...",
+"....011..110....",
+"....00....00....",
+"................]".replace("]","")];
+
+/* シキングリー (battle monster, 24x24) */
+SP.monster = [
+"........00000000........",
+"......0011111111000.....",
+".....011111111111100....",
+"....01111111111111100...",
+"...0111003111130011110..",
+"..011110031111300111100.",
+"..011111111111111111110.",
+".01111111111111111111110",
+".01113000111111000311110",
+".01113000111111000311110",
+".01111111100001111111110",
+".01111111033330111111110",
+".01111110333333011111110",
+".01111103303303301111110",
+".01111103333333301111110",
+".01111110333333011111110",
+"..0111111000000111111110".slice(0,24),
+"..011111111111111111110.",
+"...01110111101111011110.",
+"...01100011000110001100.",
+"..0110...011..0110..011.",
+"..000.....00...00....00.",
+"........................",
+"........................"];
+
+/* ---------- bake everything ---------- */
+const BAKED = {};
+for(const k in T) BAKED[k] = bake(T[k]);
+const SPB = {};
+for(const k in SP) SPB[k] = bake(SP[k]);
+
+/* ---------- maps ---------- */
+const LEGEND = {
+  " ":{t:"grass", solid:false},
+  ".":{t:"grass", solid:false},
+  "-":{t:"path",  solid:false},
+  "#":{t:"tree",  solid:true},
+  "f":{t:"flower0",solid:false, anim:["flower0","flower1"]},
+  "R":{t:"roof",  solid:true},
+  "W":{t:"wall",  solid:true},
+  "w":{t:"window",solid:true},
+  "D":{t:"door",  solid:false},
+  "S":{t:"sign",  solid:true},
+  "F":{t:"fence", solid:true},
+  "_":{t:"floor", solid:false},
+  "I":{t:"iwall", solid:true},
+  "e":{t:"mat",   solid:false},
+  "c":{t:"counter",solid:true},
+  "d":{t:"desk",  solid:true},
+  "k":{t:"shelf", solid:true},
+  "p":{t:"plant", solid:true},
+  "q":{t:"bedH",  solid:true},
+  "Q":{t:"bedF",  solid:true},
+  "t":{t:"table", solid:true},
+};
+
+const MAPS = {
+  town:{
+    bgm:"town",
+    rows:[
+      "####################",
+      "#f................f#",
+      "#.RRRR........RRRR.#",
+      "#.RRRR...f....RRRR.#",
+      "#.WwDw........WwDw.#",
+      "#...-..........S-..#",
+      "#...-------------..#",
+      "#........-S.....f..#",
+      "#..f.....-.........#",
+      "#.RRRR...-....RRRR.#",
+      "#.RRRR...-....RRRR.#",
+      "#.WwDw...-....WwDw.#",
+      "#...-S...-.....S-..#",
+      "#...-------------..#",
+      "#.f......-.......f.#",
+      "#........-.........#",
+      "#f.......f........f#",
+      "####################",
+    ],
+  },
+  home:{
+    bgm:"home",
+    rows:[
+      "IIIIIIIIII",
+      "Iqkk__ttpI",
+      "IQ_______I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "IIIIeIIIII",
+    ],
+  },
+  bank:{
+    bgm:"shop",
+    rows:[
+      "IIIIIIIIII",
+      "Ip__kk__pI",
+      "I________I",
+      "I_cccccc_I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "IIIIeIIIII",
+    ],
+  },
+  office:{
+    bgm:"office",
+    rows:[
+      "IIIIIIIIII",
+      "Ikkkk__p_I",
+      "I________I",
+      "I_dddd___I",
+      "I______t_I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "IIIIeIIIII",
+    ],
+  },
+  legal:{
+    bgm:"shop",
+    rows:[
+      "IIIIIIIIII",
+      "Ip_kkkk_pI",
+      "I________I",
+      "I_cccccc_I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "I________I",
+      "IIIIeIIIII",
+    ],
+  },
+};
+for(const k in MAPS){ MAPS[k].w = MAPS[k].rows[0].length; MAPS[k].h = MAPS[k].rows.length; }
+
+/* warps: map -> "x,y" -> dest */
+const WARPS = {
+  town:{
+    "4,4":  {map:"home",  x:4, y:7, dir:"up"},
+    "16,4": {map:"bank",  x:4, y:7, dir:"up"},
+    "4,11": {map:"office",x:4, y:7, dir:"up"},
+    "16,11":{map:"legal", x:4, y:7, dir:"up"},
+  },
+  home:{  "4,8":{map:"town", x:4,  y:5,  dir:"down"} },
+  bank:{  "4,8":{map:"town", x:16, y:5,  dir:"down"} },
+  office:{"4,8":{map:"town", x:4,  y:12, dir:"down"} },
+  legal:{ "4,8":{map:"town", x:16, y:12, dir:"down"} },
+};
+
+/* signs: map -> "x,y" -> text */
+const SIGNS = {
+  town:{
+    "15,5": ["「しんきん バンク」\nあなたの ゆめに おかねを かします",],
+    "10,7": ["「カイシャ タウン」へ ようこそ!\nきぎょうかの 7わりが このまちで そだった…らしい"],
+    "5,12": ["「うどう かいけい じむしょ」\nぜいむ・かいけい・しきんぐりの ごそうだん\n〜おちゃが おいしいと ひょうばん〜"],
+    "15,12":["「ほうむきょく」\nかいしゃの とうきは こちら"],
+  },
+};
+
+/* ---------- game state ---------- */
+const G = {
+  mode:"title",        // title / play / script / battle / ending
+  map:"home",
+  flags:{},
+  money:500000,
+  objective:"",
+  startTime:0,
+  frame:0,
+  party:[],            // 仲間
+};
+const player = { x:2, y:2, px:0, py:0, dir:"down", step:0, moving:false, mx:0, my:0, prog:0 };
+
+/* NPC definitions per map */
+const NPCS = {
+  home:[
+    {id:"cat", x:4, y:5, spr:"cat0", anim:["cat0","cat1"], name:"ツクネ"},
+  ],
+  town:[
+    {id:"machiko", x:7, y:8, spr:"machiko", name:"マチコ"},
+    {id:"goro", x:12, y:14, spr:"goro", name:"ゴロー"},
+  ],
+  bank:[
+    {id:"ikeda", x:4, y:2, spr:"ikeda", name:"イケダ"},
+  ],
+  office:[
+    {id:"udo", x:2, y:2, spr:"udo", name:"ウドウせんせい"},
+  ],
+  legal:[
+    {id:"satomi", x:4, y:2, spr:"satomi", name:"サトミ"},
+  ],
+};
+
+/* ---------- HUD ---------- */
+const objChip = document.getElementById("objChip");
+const moneyChip = document.getElementById("moneyChip");
+const hudEl = document.getElementById("hud");
+function setHud(on){ hudEl.style.display = on ? "flex" : "none"; }
+setHud(false);
+function setObjective(s){ G.objective = s; objChip.textContent = "▶ " + s; }
+function fmtMoney(n){ return "¥" + n.toLocaleString("ja-JP"); }
+function setMoney(n){ G.money = n; moneyChip.textContent = fmtMoney(n); }
+
+/* ---------- input ---------- */
+const keys = {};
+const pressed = {};   // edge-triggered
+const KEYMAP = {
+  ArrowUp:"up", ArrowDown:"down", ArrowLeft:"left", ArrowRight:"right",
+  w:"up", s:"down", a:"left", d:"right", W:"up", S:"down", A:"left", D:"right",
+  z:"a", Z:"a", Enter:"a", " ":"a",
+  x:"b", X:"b", Escape:"b",
+};
+addEventListener("keydown", e=>{
+  const k = KEYMAP[e.key];
+  if(k){ if(!keys[k]) pressed[k]=true; keys[k]=true; e.preventDefault(); unlockAudio(); }
+});
+addEventListener("keyup", e=>{ const k = KEYMAP[e.key]; if(k) keys[k]=false; });
+
+function bindBtn(el, name){
+  const on = ev=>{ ev.preventDefault(); if(!keys[name]) pressed[name]=true; keys[name]=true; el.classList.add("on"); unlockAudio(); };
+  const off = ev=>{ ev.preventDefault(); keys[name]=false; el.classList.remove("on"); };
+  el.addEventListener("pointerdown", on);
+  el.addEventListener("pointerup", off);
+  el.addEventListener("pointerleave", off);
+  el.addEventListener("pointercancel", off);
+}
+bindBtn(document.getElementById("d-up"),"up");
+bindBtn(document.getElementById("d-down"),"down");
+bindBtn(document.getElementById("d-left"),"left");
+bindBtn(document.getElementById("d-right"),"right");
+bindBtn(document.getElementById("btnA"),"a");
+bindBtn(document.getElementById("btnB"),"b");
+document.getElementById("stageWrap").addEventListener("pointerdown", e=>{
+  unlockAudio();
+  if(G.mode==="title"){ pressed.a = true; }
+  else if(G.mode==="script"){ pressed.a = true; }
+});
+
+function takePress(k){ const v = pressed[k]; pressed[k]=false; return v; }
+function clearPresses(){ for(const k in pressed) pressed[k]=false; }
+
+/* ---------- audio ---------- */
+let AC = null, audioOK = false;
+function unlockAudio(){
+  if(audioOK){ if(AC && AC.state==="suspended") AC.resume(); return; }
+  try{
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==="suspended") AC.resume();
+    audioOK = true;
+    if(pendingSong) playSong(pendingSong);
+  }catch(e){}
+}
+const NOTE = (()=>{ // name -> freq
+  const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const m = {R:0};
+  for(let o=1;o<=7;o++) names.forEach((n,i)=>{
+    m[n+o] = 440 * Math.pow(2,(o*12+i-57)/12);
+  });
+  return m;
+})();
+function parseSeq(s){ // "C5:4 E5:2 R:2" -> [[freq,len16],...]
+  return s.trim().split(/\s+/).map(tok=>{
+    const [n,l] = tok.split(":");
+    return [NOTE[n]||0, +l||2];
+  });
+}
+const SONGS = {
+  home:{
+    bpm:88, vol:.5,
+    lead:"E4:4 G4:4 C5:6 B4:2 A4:4 G4:4 E4:8 D4:4 E4:4 G4:6 E4:2 D4:4 E4:4 C4:8 R:4",
+    bass:"C3:8 G3:8 A2:8 E3:8 F2:8 C3:8 G2:8 G3:8",
+  },
+  town:{
+    bpm:120, vol:.55,
+    lead:"E5:2 G5:2 C6:4 G5:2 A5:2 G5:4 E5:2 F5:2 E5:2 D5:2 E5:4 C5:4 R:2 E5:2 G5:2 C6:2 B5:4 A5:2 G5:2 A5:4 F5:2 G5:2 E5:2 D5:2 C5:6 R:2",
+    bass:"C3:4 G3:4 A2:4 E3:4 F2:4 C3:4 G2:4 B2:4 C3:4 G3:4 A2:4 E3:4 F2:4 G2:4 C3:6 R:2",
+  },
+  shop:{
+    bpm:116, vol:.45,
+    lead:"C5:2 R:2 E5:2 R:2 G5:2 E5:2 C5:2 R:2 D5:2 R:2 F5:2 R:2 A5:2 F5:2 D5:2 R:2 G5:2 R:2 B4:2 R:2 D5:2 B4:2 G4:2 R:2 C5:2 E5:2 G5:2 E5:2 C5:4 R:4",
+    bass:"C3:4 C3:4 F2:4 F2:4 G2:4 G2:4 C3:4 C3:4 C3:4 C3:4 F2:4 F2:4 G2:4 G2:4 C3:8",
+  },
+  office:{
+    bpm:96, vol:.5,
+    lead:"G4:4 C5:4 E5:4 D5:8 C5:4 D5:4 E5:4 G5:8 E5:4 C5:4 A4:4 G4:8 A4:4 B4:4 C5:4 D5:6 R:2 E5:4 D5:4 C5:4 G4:8 R:4",
+    bass:"C3:6 G3:6 C3:6 G3:6 A2:6 E3:6 F2:6 C3:6 G2:6 D3:6 C3:12",
+  },
+  battle:{
+    bpm:152, vol:.6,
+    lead:"A4:2 A4:2 C5:2 A4:2 E5:2 D5:2 C5:2 B4:2 A4:2 A4:2 C5:2 E5:2 A5:4 G5:2 E5:2 F5:2 E5:2 D5:2 C5:2 B4:2 C5:2 D5:2 B4:2 A4:4 R:2 E5:2 A5:4 R:2",
+    bass:"A2:2 A2:2 A2:2 A2:2 G2:2 G2:2 G2:2 G2:2 F2:2 F2:2 F2:2 F2:2 E2:2 E2:2 E2:2 E2:2",
+  },
+  ending:{
+    bpm:84, vol:.55,
+    lead:"E5:6 D5:2 C5:8 G4:8 A4:6 B4:2 C5:8 E5:8 D5:6 C5:2 B4:8 G4:8 A4:4 B4:4 C5:12 R:4",
+    bass:"C3:8 G3:8 G2:8 D3:8 A2:8 E3:8 F2:8 G2:8 C3:16",
+  },
+};
+let songTimer = null, pendingSong = null, curSong = null;
+function stopSong(){ if(songTimer){ clearInterval(songTimer); songTimer=null; } curSong=null; }
+function playSong(name){
+  pendingSong = name;
+  if(!audioOK){ return; }
+  if(curSong===name) return;
+  stopSong();
+  const s = SONGS[name]; if(!s) return;
+  curSong = name;
+  const lead = parseSeq(s.lead), bass = parseSeq(s.bass);
+  const s16 = 60 / s.bpm / 4; // sixteenth
+  const state = {li:0, lt:0, bi:0, bt:0};
+  let t = AC.currentTime + .05;
+  state.lt = t; state.bt = t;
+  function schedNote(freq, dur, type, vol, when){
+    if(freq<=0) return;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when+.01);
+    g.gain.setValueAtTime(vol, when + dur*0.7);
+    g.gain.linearRampToValueAtTime(0.0001, when + dur*0.95);
+    o.connect(g).connect(AC.destination);
+    o.start(when); o.stop(when + dur);
+  }
+  function tick(){
+    if(curSong!==name) return;
+    const horizon = AC.currentTime + .3;
+    while(state.lt < horizon){
+      const [f,l] = lead[state.li % lead.length];
+      schedNote(f, l*s16, "square", .035*s.vol*2, state.lt);
+      state.lt += l*s16; state.li++;
+    }
+    while(state.bt < horizon){
+      const [f,l] = bass[state.bi % bass.length];
+      schedNote(f, l*s16, "triangle", .06*s.vol*2, state.bt);
+      state.bt += l*s16; state.bi++;
+    }
+  }
+  tick();
+  songTimer = setInterval(tick, 120);
+}
+function sfx(kind){
+  if(!audioOK) return;
+  const t = AC.currentTime;
+  const mk = (type, f0, f1, dur, vol)=>{
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.linearRampToValueAtTime(f1, t+dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.linearRampToValueAtTime(.0001, t+dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t+dur);
+  };
+  switch(kind){
+    case "blip": mk("square", 880, 880, .03, .02); break;
+    case "sel":  mk("square", 660, 990, .07, .04); break;
+    case "bump": mk("square", 110, 90, .08, .05); break;
+    case "door": mk("square", 220, 440, .12, .05); break;
+    case "coin": mk("square", 990, 1320, .09, .05); setTimeout(()=>{ if(audioOK){const t2=AC.currentTime; const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=1760;g.gain.setValueAtTime(.05,t2);g.gain.linearRampToValueAtTime(.0001,t2+.12);o.connect(g).connect(AC.destination);o.start(t2);o.stop(t2+.12);} },60); break;
+    case "hit":  mk("square", 200, 60, .18, .07); break;
+    case "heal": mk("square", 523, 1046, .25, .05); break;
+  }
+}
+function playFanfare(){
+  if(!audioOK) return;
+  stopSong();
+  const notes = [["C5",.14],["C5",.14],["C5",.14],["C5",.3],["G#4",.3],["A#4",.3],["C5",.42],["A#4",.14],["C5",.7]];
+  let t = AC.currentTime + .05;
+  for(const [n,d] of notes){
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = "square"; o.frequency.value = NOTE[n];
+    g.gain.setValueAtTime(.06, t);
+    g.gain.setValueAtTime(.06, t+d*.8);
+    g.gain.linearRampToValueAtTime(.0001, t+d*.95);
+    o.connect(g).connect(AC.destination);
+    o.start(t); o.stop(t+d);
+    t += d;
+  }
+}
+
+/* ---------- dialogue / script system ---------- */
+const dlg = document.getElementById("dlg");
+const dlgName = document.getElementById("dlgName");
+const dlgText = document.getElementById("dlgText");
+const dlgNext = document.getElementById("dlgNext");
+const choicesBox = document.getElementById("choices");
+
+let script = [];       // remaining steps
+let scriptDone = null; // callback
+let typing = null;
+
+function say(who, text){ return {t:"msg", who, text}; }
+function runScript(steps, done){
+  G.mode = "script";
+  script = steps.slice();
+  scriptDone = done || null;
+  clearPresses();
+  nextStep();
+}
+function nextStep(){
+  const st = script.shift();
+  if(!st){
+    dlg.style.display = "none";
+    choicesBox.style.display = "none";
+    const cb = scriptDone; scriptDone = null;
+    G.mode = "play";
+    if(cb) cb();
+    checkAutoEvents();
+    return;
+  }
+  if(typeof st === "function"){ const r = st(); if(Array.isArray(r)) script = r.concat(script); nextStep(); return; }
+  switch(st.t){
+    case "msg": showMsg(st.who, st.text); break;
+    case "choice": showChoices(st); break;
+    case "fanfare": playFanfare(); setTimeout(nextStep, 2300); break;
+    case "sfx": sfx(st.k); nextStep(); break;
+    case "bgm": playSong(st.k); nextStep(); break;
+    case "stopbgm": stopSong(); nextStep(); break;
+    case "money": animateMoney(st.amt); break;
+    case "wait": setTimeout(nextStep, st.ms); break;
+    case "fade": fadeInOut(st.fn, ()=>nextStep()); break;
+    case "warp": doWarp(st, ()=>nextStep()); break;
+    case "obj": setObjective(st.s); nextStep(); break;
+    case "flag": G.flags[st.k] = (st.v===undefined? true : st.v); nextStep(); break;
+    case "battle": startBattle(); break;
+    case "ending": startEnding(); break;
+    default: nextStep();
+  }
+}
+function showMsg(who, text){
+  dlg.style.display = "block";
+  if(who){ dlgName.textContent = who; dlgName.style.display = "inline-block"; }
+  else dlgName.style.display = "none";
+  dlgText.textContent = "";
+  dlgNext.style.display = "none";
+  let i = 0;
+  clearInterval(typing);
+  typing = setInterval(()=>{
+    i++;
+    dlgText.textContent = text.slice(0, i);
+    if(i % 2 === 0) sfx("blip");
+    if(i >= text.length){
+      clearInterval(typing); typing = null;
+      dlgNext.style.display = "block";
+    }
+  }, G.textSpeed || 28);
+  waitA(()=> {
+    if(typing){ clearInterval(typing); typing = null; dlgText.textContent = text; dlgNext.style.display="block"; waitA(()=>{ sfx("sel"); nextStep(); }); }
+    else { sfx("sel"); nextStep(); }
+  });
+}
+let aWaiter = null;
+function waitA(cb){ aWaiter = cb; }
+function showChoices(st){
+  dlg.style.display = "block"; // keep last message visible
+  choicesBox.style.display = "block";
+  choicesBox.innerHTML = "";
+  let idx = 0;
+  const opts = st.opts;
+  opts.forEach((o,i)=>{
+    const d = document.createElement("div");
+    d.className = "opt" + (i===0?" sel":"");
+    d.textContent = o.label;
+    d.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); idx = i; render(); pick(); });
+    choicesBox.appendChild(d);
+  });
+  function render(){
+    [...choicesBox.children].forEach((c,i)=> c.classList.toggle("sel", i===idx));
+  }
+  function pick(){
+    sfx("sel");
+    choicesBox.style.display = "none";
+    choiceHandler = null;
+    const o = opts[idx];
+    if(o.then) script = o.then.slice().concat(script);
+    nextStep();
+  }
+  choiceHandler = ()=>{
+    if(takePress("up")){ idx = (idx+opts.length-1)%opts.length; sfx("blip"); render(); }
+    if(takePress("down")){ idx = (idx+1)%opts.length; sfx("blip"); render(); }
+    if(takePress("a")){ pick(); }
+  };
+}
+let choiceHandler = null;
+
+function animateMoney(amt){
+  const target = G.money + amt;
+  const steps = 18;
+  let i = 0;
+  const from = G.money;
+  const iv = setInterval(()=>{
+    i++;
+    setMoney(Math.round(from + (target-from)*i/steps));
+    if(i%3===0) sfx("coin");
+    if(i>=steps){ clearInterval(iv); setMoney(target); nextStep(); }
+  }, 70);
+}
+
+const fader = document.getElementById("fader");
+function fadeInOut(fn, done){
+  fader.style.opacity = 1;
+  setTimeout(()=>{
+    if(fn) fn();
+    fader.style.opacity = 0;
+    setTimeout(done, 380);
+  }, 400);
+}
+function doWarp(st, done){
+  sfx("door");
+  fadeInOut(()=>{
+    G.map = st.map;
+    player.x = st.x; player.y = st.y;
+    player.dir = st.dir || "down";
+    player.moving = false; player.prog = 0;
+    playSong(MAPS[st.map].bgm);
+  }, done);
+}
+
+/* ---------- story scripts ---------- */
+function introScript(){
+  return [
+    {t:"bgm", k:"home"},
+    say(null,"ピピピ! ピピピ! ピピピ!"),
+    say(null,"…めざましどけいを とめた。"),
+    say(null,"きょうは とくべつな あさだ。\nかいしゃを つくるって きめた ひ だから。"),
+    say("あなた","「よし…… やるぞ!」"),
+    {t:"obj", s:"そとへ でよう"},
+    {t:"flag", k:"awake"},
+  ];
+}
+function catScript(){
+  if(!G.flags.awake) return [say("ツクネ","「にゃ…(まだ ねてれば いいのに)」")];
+  if(G.flags.catDone){
+    return [say("ツクネ","「にゃにゃ!(いってらっしゃい しゃちょう! るすばんは まかせろにゃ)」")];
+  }
+  return [
+    say("ツクネ","「にゃーん(おはよう。…で、ごはんは?)」"),
+    {t:"choice", opts:[
+      {label:"ごはんを あげる", then:[
+        say(null,"ツクネに ごはんを あげた!\nツクネは まんぞくそうだ。"),
+        say("ツクネ","「にゃふ…(これで おもいのこすことは ないにゃ)」"),
+      ]},
+      {label:"あとで", then:[
+        say("ツクネ","「にゃっ!?(けいえいしゃ しっかく にゃ!\nしはらいは まず ちいさいところから にゃ!)」"),
+        say(null,"…しかたなく ごはんを あげた。"),
+      ]},
+    ]},
+    say("ツクネ","「にゃにゃ(いいか しゃちょう。そとの せかいで だいじなのは おかね と なかま だにゃ)」"),
+    say("ツクネ","「にゃー(まずは ぎんこうで ゆうしの そうだん。それから…… まあ いけば わかるにゃ)」"),
+    say(null,"※ネコの ことばが わかるのは きぶんの もんだいです。"),
+    {t:"flag", k:"catDone"},
+    {t:"obj", s:"ぎんこうへ いこう(みぎうえの たてもの)"},
+  ];
+}
+function machikoScript(){
+  if(G.flags.registered){
+    return [say("マチコ","「かいしゃ できたんだって!? じゃあ わたし おきゃくさま だいいちごう ね! パンや さん、かならず きてよね!」")];
+  }
+  return [
+    say("マチコ","「あら、しゃちょうさん! かいしゃ つくるんですって? まちじゅうの うわさよ」"),
+    say("マチコ","「わたしは この さきの パンやの マチコ。ひらいたら おきゃくさま だいいちごうに なってあげるわ」"),
+    say("マチコ","「にんげん、おうえんしてくれる ひとの かず だけ がんばれるのよ〜」"),
+  ];
+}
+function goroScript(){
+  if(G.flags.hiredTax){
+    return [
+      say("ゴロー","「お、ウドウせんせいと けいやく したのか。いい かおに なったな」"),
+      say("ゴロー","「しんぱいごとを プロに わたすと しゃちょうは ほんぎょうに しゅうちゅう できる。それが いちばんの せつやく だぜ」"),
+    ];
+  }
+  return [
+    say("ゴロー","「よう。おれは ゴロー。これでも 2かいめの きぎょうか だ」"),
+    say("ゴロー","「1かいめの かいしゃは つぶした。うりあげは あったのに、だ。なぜだと おもう?」"),
+    {t:"choice", opts:[
+      {label:"けいひの つかいすぎ?", then:[
+        say("ゴロー","「おしい。…『しきんぐり』だよ。かねの ながれが みえてなかった。きづいたときには てもとに げんきんが なかった」"),
+      ]},
+      {label:"ぜいきん?", then:[
+        say("ゴロー","「それも ある! よそうがいの のうぜいで げんきんが きえた。『しきんぐり』が みえてなかったんだ」"),
+      ]},
+    ]},
+    say("ゴロー","「いまは ぜいりしの せんせいと くんで、かずは ぜんぶ みえるように してる。おかげで よる ねむれるように なったぜ」"),
+    say("ゴロー","「あんたも ひとりで ぜんぶ かかえるなよ」"),
+  ];
+}
+function ikedaScript(){
+  const f = G.flags;
+  if(f.gotLoan){
+    return [say("イケダ","「ごゆうしの ごへんさい、けいかくどおりで けっこうです。すうじが きれいだと わたしも うれしい…! メガネ クイッ」")];
+  }
+  if(f.hiredTax){
+    return loanScript();
+  }
+  if(f.bankRejected){
+    return [
+      say("イケダ","「じぎょうけいかくしょが できたら、また いらしてください。うどうかいけいじむしょは まちの ひだりした ですよ。メガネ クイッ」"),
+    ];
+  }
+  return [
+    say("イケダ","「いらっしゃいませ! しんきんバンクへ ようこそ。ゆうし たんとうの イケダです。メガネ クイッ」"),
+    say("イケダ","「かいしゃを つくるので ゆうしを ごきぼう…… なるほど なるほど。では さっそくですが──」"),
+    say("イケダ","「じぎょうけいかくしょは おもちですか?」"),
+    {t:"choice", opts:[
+      {label:"もってる(うそ)", then:[
+        say(null,"あなたは ポケットを さがした…\nレシートと ガムしか でてこなかった。"),
+        say("イケダ","「……それは ガムですね。メガネ クイッ」"),
+      ]},
+      {label:"もってない", then:[
+        say("イケダ","「しょうじきで よろしい!」"),
+      ]},
+    ]},
+    say("イケダ","「おきもち だけでは おかしは かせても おかねは かせません。すうじの うらづけが ひつようです」"),
+    say("イケダ","「じつは…… この まちには すごい ひとが いるんです。すうじで みらいを えがく プロ。ぜいりしの ウドウせんせい です」"),
+    say("イケダ","「うどうかいけいじむしょで じぎょうけいかくを つくって、また きてください。おまちして おります! メガネ クイッ」"),
+    {t:"flag", k:"bankRejected"},
+    {t:"obj", s:"うどうかいけいじむしょへ いこう(ひだりした)"},
+  ];
+}
+function loanScript(){
+  return [
+    say("イケダ","「おや、おかえりなさい。では じぎょうけいかくしょを はいけん……」"),
+    say(null,"イケダは けいかくしょを うけとった。"),
+    say("イケダ","「…………」"),
+    say("イケダ","「な…… なんという うつくしい すうじ……! うりあげの こんきょ、へんさいの けいかく、しきんぐりひょうまで…… メガネが くもる……!」"),
+    say(null,"しんさちゅう… しんさちゅう… しんさちゅう…"),
+    say("イケダ","「ごゆうし 300まんえん、しょうにん です!!」"),
+    {t:"sfx", k:"coin"},
+    {t:"money", amt:3000000},
+    say(null,"そうぎょうゆうし 300まんえんを かりた!\n(へんさいけいかくも バッチリだ)"),
+    say("イケダ","「ウドウせんせいの けいかくしょなら あんしんです。ぎんこうは 『すうじで はなせる ひと』に よわいんですよ。メガネ クイッ」"),
+    {t:"flag", k:"gotLoan"},
+    {t:"obj", s:"ほうむきょくで かいしゃを とうきしよう(みぎした)"},
+  ];
+}
+function udoScript(){
+  const f = G.flags;
+  if(f.hiredTax){
+    if(!f.gotLoan) return [
+      say("ウドウせんせい","「けいかくしょは できています。イケダさんに みせて あげてください。ずずず…(おちゃ)」"),
+    ];
+    if(!f.registered) return [
+      say("ウドウせんせい","「つぎは ほうむきょくで とうき ですね。とうきが おわれば あなたも しゃちょう です。ずずず…」"),
+    ];
+    return [say("ウドウせんせい","「なにか こまったら いつでも どうぞ。それが こもんぜいりし ですから。ずずず…」")];
+  }
+  const steps = [
+    say(null,"じむしょの なかは おちゃの いいかおりが する。"),
+    say("ウドウせんせい","「おや、いらっしゃい。うどうかいけいじむしょへ ようこそ。まあ おちゃでも どうぞ」"),
+    say(null,"あたたかい おちゃを もらった。\nこころが おちついた。"),
+  ];
+  if(f.bankRejected){
+    steps.push(say("ウドウせんせい","「イケダさんの しょうかいですね。ゆうしには じぎょうけいかくしょが いる、と。だいじょうぶ、いっしょに つくりましょう」"));
+  } else {
+    steps.push(say("ウドウせんせい","「かいしゃを つくりたいのですね。それは すばらしい。いっしょに じゅんびを しましょう」"));
+  }
+  steps.push(
+    say("ウドウせんせい","「その まえに ひとつ、しつもんです。きぎょうで いちばん たいせつな ものは なんだと おもいますか?」"),
+    {t:"choice", opts:[
+      {label:"うりあげ!", then:[
+        say("ウドウせんせい","「いい こたえ。でも うりあげが あっても つぶれる かいしゃは あります。げんきんが つきたとき、かいしゃは とまるのです」"),
+      ]},
+      {label:"ゆめ!", then:[
+        say("ウドウせんせい","「すてきな こたえです。でもね、ゆめを まもるのは げんきん です。ゆめは しきんぐりが ささえるのです」"),
+      ]},
+      {label:"しきんぐり!", then:[
+        say("ウドウせんせい","「……! せいかい です。おちゃ、もういっぱい どうぞ(うれしそう)」"),
+      ]},
+    ]},
+    say("ウドウせんせい","「こたえは 『しきんぐり』。かいしゃの けつえきは げんきん です。そして それを みえるように するのが わたしたち ぜいりしの しごと」"),
+    say("ウドウせんせい","「ぜいりしは ぜいきんの けいさんがかり では ありません。かずの ちからで しゃちょうの となりに たつ 『なかま』です」"),
+    say("ウドウせんせい","「どうです、わたしと こもんけいやく しませんか?」"),
+  );
+  steps.push(contractChoice());
+  return steps;
+}
+function contractChoice(){
+  return {t:"choice", opts:[
+    {label:"けいやくする!", then:[
+      {t:"stopbgm"},
+      say(null,"けいやくしょに サインした!"),
+      {t:"fanfare"},
+      say(null,"♪ ウドウせんせいが なかまに くわわった!"),
+      ()=>{ G.party.push("udo"); return []; },
+      say("ウドウせんせい","「よろしく おねがいします。では さっそく じぎょうけいかくしょを つくりましょう」"),
+      say(null,"カタカタ… ずずず…(おちゃ)… カタカタ…\nカタカタカタ… ずずず… ターンッ!"),
+      say(null,"じぎょうけいかくしょが かんせいした!\nうりあげ よそく、しきんぐりひょう、へんさいけいかく… かんぺきだ。"),
+      say("ウドウせんせい","「これを イケダさんに みせて あげてください。すうじは うそを つきませんから」"),
+      {t:"bgm", k:"office"},
+      {t:"flag", k:"hiredTax"},
+      {t:"obj", s:"ぎんこうへ もどろう(みぎうえ)"},
+    ]},
+    {label:"かんがえとく…", then:[
+      say("ウドウせんせい","「いいんですよ、あせらなくて。…おちゃ、もういっぱい どうですか(にっこり)」"),
+      say(null,"おちゃを もらった。ことわりにくい あたたかさだ。"),
+      say("ウドウせんせい","「ちなみに こもんりょうは つきづきの おちゃだい ていど から。しんぱいごとを まるごと あずかるには やすい ものですよ」"),
+      say("ウドウせんせい","「どうします?」"),
+      ()=>[contractChoice()],
+    ]},
+  ]};
+}
+function satomiScript(){
+  const f = G.flags;
+  if(f.registered){
+    return [say("サトミ","「とうき かんりょうずみ です。…また ハンコ おしたく なったら きてくださいね(ぼそっ)」")];
+  }
+  if(!f.gotLoan){
+    return [
+      say("サトミ","「ほうむきょくへ ようこそ…。かいしゃの とうきには しほんきんと とうろくめんきょぜいが ひつようです」"),
+      say("サトミ","「まずは しきんの じゅんびを してから きてくださいね…(ちいさいこえ)」"),
+    ];
+  }
+  return [
+    say("サトミ","「ほうむきょくへ ようこそ… とうき たんとうの サトミです…(ちいさいこえ)」"),
+    say("サトミ","「…わたし、ハンコの おとが だいすきなんです。きょう いちばんの おとを おとどけしますね」"),
+    say("サトミ","「では、かいしゃの なまえを おしえてください」"),
+    {t:"choice", opts:[
+      {label:"じぶんの なまえ+しょうじ", then:[
+        say(null,"「かぶしきがいしゃ ○○しょうじ」!\nどうどうたる ろうほの かんろく だ。"),
+        {t:"flag", k:"nameTraditional"},
+      ]},
+      {label:"まちのひかり", then:[
+        say(null,"「かぶしきがいしゃ まちのひかり」!\nマチコさんが よろこびそうな なまえだ。"),
+      ]},
+      {label:"ネコネコカンパニー", then:[
+        say(null,"「かぶしきがいしゃ ネコネコカンパニー」!\nどこかで ツクネが くしゃみを した。"),
+        {t:"flag", k:"nameCat"},
+      ]},
+    ]},
+    say("サトミ","「はい。とうろくめんきょぜいは 25まんえん (※ちいさいこえ:かぶしきがいしゃの さいてい がく…あと ていかん にんしょうも いりますが きょうは まとめて)です」"),
+    {t:"money", amt:-250000},
+    say(null,"とうろくひようを はらった。"),
+    say("サトミ","「では…… いきます……」"),
+    say(null,"サトミは しんこきゅうを した。\nそして──"),
+    {t:"sfx", k:"hit"},
+    say(null,"ドンッッッ!!!"),
+    say("サトミ","「────いい おと。……おめでとうございます。かいしゃ、せいりつです」"),
+    {t:"stopbgm"},
+    {t:"fanfare"},
+    say(null,"♪ かいしゃが せいりつした!\nあなたは ほんとうの 『しゃちょう』に なった!"),
+    {t:"bgm", k:"shop"},
+    {t:"flag", k:"registered"},
+    {t:"obj", s:"そとへ でよう"},
+  ];
+}
+
+/* time-skip + battle trigger when leaving legal office after registration */
+function timeskipScript(){
+  return [
+    {t:"stopbgm"},
+    {t:"fade", fn:null},
+    say(null,"〜 それから 3かげつ 〜"),
+    say(null,"かいしゃは ぶじに うごきだした。\nマチコさんは やくそくどおり おきゃくさま だいいちごうに なってくれた。"),
+    say(null,"……しかし。"),
+    say(null,"とりひきさきからの にゅうきんが 1かげつ おくれる れんらくが きた!\nげつまつには しいれの しはらいと きゅうよが まっている……!"),
+    say(null,"!!! なにかが ちかづいてくる !!!"),
+    {t:"battle"},
+  ];
+}
+
+/* ---------- interaction ---------- */
+function facingTile(){
+  let {x,y} = player;
+  if(player.dir==="up") y--;
+  if(player.dir==="down") y++;
+  if(player.dir==="left") x--;
+  if(player.dir==="right") x++;
+  return {x,y};
+}
+function npcAt(map,x,y){
+  return (NPCS[map]||[]).find(n=>n.x===x&&n.y===y);
+}
+function tryInteract(){
+  let {x,y} = facingTile();
+  let n = npcAt(G.map,x,y);
+  if(!n){
+    // talk across counters / desks
+    const ch = MAPS[G.map].rows[y]?.[x];
+    if(ch==="c"||ch==="d"){
+      const d = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[player.dir];
+      n = npcAt(G.map, x+d[0], y+d[1]);
+    }
+  }
+  if(n){
+    const s = ({
+      cat:catScript, machiko:machikoScript, goro:goroScript,
+      ikeda:ikedaScript, udo:udoScript, satomi:satomiScript,
+    })[n.id];
+    if(s) runScript(s());
+    return;
+  }
+  const sign = (SIGNS[G.map]||{})[x+","+y];
+  if(sign){ runScript(sign.map(t=>say(null,t))); return; }
+  // bed
+  if(G.map==="home"){
+    const ch = MAPS.home.rows[y]?.[x];
+    if(ch==="q"||ch==="Q") runScript([say(null,"ベッドだ。もう ねぼうは できない。")]);
+    if(ch==="t") runScript([say(null,"つくえの うえに 『きぎょうの ほん』が つんである。ぜんぶ よんだ。")]);
+  }
+}
+
+/* auto events fired on entering play mode / moving */
+function checkAutoEvents(){
+  if(G.mode!=="play") return;
+  // leaving legal office after registration -> timeskip battle
+  if(G.flags.registered && !G.flags.battleDone && G.map==="town" && !G.flags.timeskip){
+    G.flags.timeskip = true;
+    runScript(timeskipScript());
+  }
+}
+
+/* ---------- movement ---------- */
+function tileSolid(map, x, y){
+  const m = MAPS[map];
+  if(x<0||y<0||x>=m.w||y>=m.h) return true;
+  const ch = m.rows[y][x];
+  const l = LEGEND[ch];
+  if(!l) return true;
+  if(l.solid) return true;
+  if(npcAt(map,x,y)) return true;
+  return false;
+}
+function updatePlay(){
+  if(choiceHandler) return;
+  if(player.moving){
+    player.prog += 2;
+    if(player.prog >= TILE){
+      player.prog = 0;
+      player.x += player.mx; player.y += player.my;
+      player.moving = false;
+      // warp check
+      const w = (WARPS[G.map]||{})[player.x+","+player.y];
+      if(w){ G.mode="script"; script=[]; doWarp(w, ()=>{ G.mode="play"; checkAutoEvents(); }); return; }
+      checkAutoEvents();
+    }
+    return;
+  }
+  if(takePress("a")){ tryInteract(); return; }
+  let dir = null;
+  if(keys.up) dir="up"; else if(keys.down) dir="down";
+  else if(keys.left) dir="left"; else if(keys.right) dir="right";
+  if(dir){
+    player.dir = dir;
+    const d = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[dir];
+    if(!tileSolid(G.map, player.x+d[0], player.y+d[1])){
+      player.moving = true; player.mx=d[0]; player.my=d[1]; player.prog=0;
+      player.step++;
+    } else {
+      if(G.frame % 20 === 0) sfx("bump");
+    }
+  }
+}
+
+/* ---------- rendering ---------- */
+function tileImg(ch){
+  const l = LEGEND[ch];
+  if(!l) return BAKED.grass;
+  if(l.anim){
+    const f = Math.floor(G.frame/32)%l.anim.length;
+    return BAKED[l.anim[f]];
+  }
+  return BAKED[l.t];
+}
+function playerSprite(){
+  const d = player.dir[0].toUpperCase()+player.dir.slice(1);
+  const walking = player.moving && (Math.floor(player.prog/4)%2===1);
+  return SPB["p"+d+(walking?"1":"0")];
+}
+function drawWorld(){
+  const m = MAPS[G.map];
+  // camera
+  let camx = player.x*TILE + (player.moving? player.mx*player.prog:0) - (VW*TILE)/2 + TILE/2;
+  let camy = player.y*TILE + (player.moving? player.my*player.prog:0) - (VH*TILE)/2 + TILE/2;
+  camx = Math.max(0, Math.min(m.w*TILE - VW*TILE, camx));
+  camy = Math.max(0, Math.min(m.h*TILE - VH*TILE, camy));
+  camx = Math.round(camx); camy = Math.round(camy);
+  cx.fillStyle = PAL[3];
+  cx.fillRect(0,0,160,144);
+  const x0 = Math.floor(camx/TILE), y0 = Math.floor(camy/TILE);
+  for(let ty=y0; ty<=y0+VH; ty++){
+    if(ty<0||ty>=m.h) continue;
+    for(let tx=x0; tx<=x0+VW; tx++){
+      if(tx<0||tx>=m.w) continue;
+      cx.drawImage(tileImg(m.rows[ty][tx]), tx*TILE-camx, ty*TILE-camy);
+    }
+  }
+  // npcs
+  for(const n of (NPCS[G.map]||[])){
+    let img = SPB[n.spr];
+    if(n.anim){ img = SPB[n.anim[Math.floor(G.frame/40)%n.anim.length]]; }
+    cx.drawImage(img, n.x*TILE-camx, n.y*TILE-camy - 2);
+  }
+  // player
+  const px = player.x*TILE + (player.moving? player.mx*player.prog:0) - camx;
+  const py = player.y*TILE + (player.moving? player.my*player.prog:0) - camy - 2;
+  cx.drawImage(playerSprite(), Math.round(px), Math.round(py));
+}
+
+/* ---------- battle ---------- */
+const battleUI = document.getElementById("battleUI");
+const battleMenu = document.getElementById("battleMenu");
+const battleOpts = document.getElementById("battleOpts");
+const enemyHpBar = document.getElementById("enemyHp");
+const allyHpBar = document.getElementById("allyHp");
+const B = { on:false, ehp:60, emax:60, php:40, pmax:40, menuIdx:0, phase:"menu", senseiCalled:false, tsukuneSaved:false, enemyMove:0, senseiMove:0, shakeT:0 };
+
+const PLAYER_MOVES = [
+  {k:"guts", label:"きあいで がんばる"},
+  {k:"sensei", label:"せんせいに そうだん"},
+  {k:"cat", label:"ツクネを なでる"},
+  {k:"run", label:"にげる"},
+];
+const SENSEI_MOVES = [
+  {name:"しきんぐりひょう さくせい!", text:"3かげつさきの おかねの うごきが まるみえに なった!", dmg:16},
+  {name:"ぎんこうに リスケそうだん!", text:"へんさいけいかくを みなおして もらえた! こきゅうが らくになる!", dmg:15},
+  {name:"せつぜいの こころえ!", text:"むだな しはらいが へっていく!", dmg:14},
+  {name:"かんりかいけい ビーム!", text:"かいしゃの すうじが ぜんぶ ひかって みえる!", dmg:18},
+];
+const ENEMY_MOVES = [
+  {name:"とつぜんの おおぐちしはらい!", dmg:9},
+  {name:"のうきん おくれの ふあん!", dmg:7},
+  {name:"『ぜいむしょからの ふうとう』!", dmg:8, note:"…あけてみたら ただの おしらせだった。"},
+  {name:"まよなかの けいさんちがい!", dmg:6},
+];
+
+function startBattle(){
+  G.mode = "battle";
+  B.on = true; B.ehp = B.emax = 60; B.php = B.pmax = 40;
+  B.menuIdx = 0; B.senseiCalled=false; B.tsukuneSaved=false; B.enemyMove=0; B.senseiMove=0;
+  setHud(false);
+  dlg.style.display = "none";
+  battleUI.style.display = "block";
+  playSong("battle");
+  updateHpBars();
+  battleMsg([
+    say(null,"まものの シキングリーが あらわれた!"),
+    say("シキングリー","「シキン…グリグリ……ゲンキン タリナイ……」"),
+  ], openBattleMenu);
+}
+function updateHpBars(){
+  enemyHpBar.style.transform = `scaleX(${Math.max(0,B.ehp/B.emax)})`;
+  allyHpBar.style.transform = `scaleX(${Math.max(0,B.php/B.pmax)})`;
+}
+function battleMsg(steps, done){
+  battleMenu.style.display = "none";
+  // run mini script but stay in battle mode
+  G.mode = "script";
+  runScript(steps, ()=>{
+    G.mode = "battle";
+    if(done) done();
+  });
+}
+function openBattleMenu(){
+  if(!B.on) return;
+  G.mode = "battle";
+  battleMenu.style.display = "block";
+  battleOpts.innerHTML = "";
+  PLAYER_MOVES.forEach((m,i)=>{
+    const d = document.createElement("div");
+    d.className = "opt"+(i===B.menuIdx?" sel":"");
+    d.textContent = m.label;
+    d.addEventListener("pointerdown", ev=>{ ev.stopPropagation(); B.menuIdx=i; renderBattleMenu(); chooseBattle(); });
+    battleOpts.appendChild(d);
+  });
+}
+function renderBattleMenu(){
+  [...battleOpts.children].forEach((c,i)=>c.classList.toggle("sel", i===B.menuIdx));
+}
+function updateBattle(){
+  if(battleMenu.style.display==="none") return;
+  if(takePress("up")||takePress("down")){ B.menuIdx = (B.menuIdx+2)%4; sfx("blip"); renderBattleMenu(); }
+  if(takePress("left")||takePress("right")){ B.menuIdx = B.menuIdx%2===0? B.menuIdx+1 : B.menuIdx-1; sfx("blip"); renderBattleMenu(); }
+  if(takePress("a")) chooseBattle();
+}
+function chooseBattle(){
+  sfx("sel");
+  const mv = PLAYER_MOVES[B.menuIdx];
+  const steps = [];
+  if(mv.k==="guts"){
+    const dmg = 4 + Math.floor(Math.random()*3);
+    steps.push(say(null,"あなたの きあいで がんばる!"));
+    steps.push(()=>{ B.ehp-=dmg; B.shakeT=12; sfx("hit"); updateHpBars(); return []; });
+    steps.push(say(null,"こうかは いまひとつの ようだ…\n(きあいでは げんきんは ふえない)"));
+  } else if(mv.k==="sensei"){
+    if(!B.senseiCalled){
+      B.senseiCalled = true;
+      steps.push(say(null,"あなたは でんわを かけた!"));
+      steps.push(say("ウドウせんせい","「はい、うどうです。…なるほど、にゅうきんの おくれですね。だいじょうぶ、こういうときの ための わたしです」"));
+      steps.push(say(null,"♪ ウドウせんせいが かけつけた!"));
+    }
+    const m = SENSEI_MOVES[B.senseiMove % SENSEI_MOVES.length]; B.senseiMove++;
+    steps.push(say("ウドウせんせい", m.name));
+    steps.push(()=>{ B.ehp-=m.dmg; B.shakeT=16; sfx("hit"); updateHpBars(); return []; });
+    steps.push(say(null, m.text));
+    steps.push(say(null,"こうかは ばつぐんだ!"));
+  } else if(mv.k==="cat"){
+    steps.push(say(null,"あなたは ツクネを なでた。\nもふもふ… もふもふ…"));
+    steps.push(()=>{ B.php = Math.min(B.pmax, B.php+12); sfx("heal"); updateHpBars(); return []; });
+    steps.push(say(null,"きあいが かいふくした!"));
+  } else {
+    steps.push(say(null,"あなたは にげだした!"));
+    steps.push(say(null,"…しかし まわりこまれた!\nしきんぐりからは にげられない!"));
+  }
+  battleMsg(steps, ()=>{
+    if(B.ehp<=0){ winBattle(); return; }
+    enemyTurn();
+  });
+}
+function enemyTurn(){
+  const m = ENEMY_MOVES[B.enemyMove % ENEMY_MOVES.length]; B.enemyMove++;
+  const steps = [];
+  steps.push(say("シキングリー", m.name));
+  steps.push(()=>{
+    let dmg = m.dmg;
+    if(B.php - dmg <= 0 && !B.tsukuneSaved){
+      B.tsukuneSaved = true;
+      B.php = 1;
+    } else {
+      B.php = Math.max(1, B.php - dmg);
+    }
+    sfx("hit"); updateHpBars();
+    return [];
+  });
+  if(m.note) steps.push(say(null, m.note));
+  battleMsg(steps, ()=>{
+    if(B.php<=1 && B.tsukuneSaved && !B.tsukuneShown){
+      B.tsukuneShown = true;
+      battleMsg([
+        say(null,"あなたは たおれそうだ……!"),
+        say("ツクネ","「にゃーーッ!!(しゃちょう! ひとりで たたかうな って いわれたにゃ!!)」"),
+        say(null,"ツクネの こえで われに かえった!\nそうだ、なかまが いるんだった。"),
+      ], openBattleMenu);
+      return;
+    }
+    openBattleMenu();
+  });
+}
+function winBattle(){
+  stopSong();
+  battleMsg([
+    {t:"fanfare"},
+    say(null,"シキングリーは ちいさく なっていく……"),
+    say("シキングリー","「ミエル…… オカネノ ミライ ミエル…… コワクナイ……」"),
+    say(null,"シキングリーは 『みとおし』に なった!\nしきんぐりは 『みえれば』 こわくない!"),
+    say("ウドウせんせい","「これで だいじょうぶ。…しゃちょうの しごとは ふあんと たたかうことじゃ ない。みらいを つくることです」"),
+    say(null,"つきの おわり、しはらいは ぶじに おわった。かいしゃは まえに すすむ。"),
+    {t:"flag", k:"battleDone"},
+    {t:"ending"},
+  ], ()=>{});
+}
+function drawBattle(){
+  cx.fillStyle = PAL[3];
+  cx.fillRect(0,0,160,144);
+  // ground ellipses
+  cx.fillStyle = PAL[2];
+  cx.beginPath(); cx.ellipse(112,64,34,10,0,0,7); cx.fill();
+  cx.beginPath(); cx.ellipse(40,120,34,10,0,0,7); cx.fill();
+  // enemy (shake when hit)
+  let ox = 0;
+  if(B.shakeT>0){ ox = (B.shakeT%4<2)? -2:2; B.shakeT--; }
+  const mScale = 2;
+  const mw = 24*mScale;
+  cx.save();
+  if(B.ehp<=0) cx.globalAlpha = .4;
+  cx.drawImage(SPB.monster, 0,0,24,24, 112-mw/2+ox, 62-24*mScale+8, mw, 24*mScale);
+  cx.restore();
+  // player (back view, scaled 2x) + sensei if called
+  cx.drawImage(SPB.pUp0, 0,0,16,16, 24, 96, 32, 32);
+  if(B.senseiCalled) cx.drawImage(SPB.udo, 0,0,16,16, 52, 100, 28, 28);
+}
+
+/* ---------- ending ---------- */
+const endingEl = document.getElementById("ending");
+const creditScroll = document.getElementById("creditScroll");
+const endCard = document.getElementById("endCard");
+function startEnding(){
+  G.mode = "ending";
+  battleUI.style.display = "none";
+  battleMenu.style.display = "none";
+  dlg.style.display = "none";
+  endingEl.style.display = "block";
+  playSong("ending");
+  const mins = Math.floor((Date.now()-G.startTime)/60000);
+  const secs = Math.floor(((Date.now()-G.startTime)%60000)/1000);
+  const catName = G.flags.nameCat ? "かぶしきがいしゃ ネコネコカンパニー" : (G.flags.nameTraditional? "かぶしきがいしゃ あなたしょうじ" : "かぶしきがいしゃ まちのひかり");
+  creditScroll.innerHTML = `
+    <h2>かいしゃを つくろう!</h2>
+    <div class="role">〜 CAST 〜</div>
+    <div class="role">しゅじんこう</div><div class="name">あなた(しゃちょう)</div>
+    <div class="role">あいぼう</div><div class="name">ネコの ツクネ</div>
+    <div class="role">すうじで みらいを えがく ぜいりし</div><div class="name">ウドウせんせい</div>
+    <div class="role">メガネの ゆうしたんとう</div><div class="name">イケダ</div>
+    <div class="role">ハンコの おとが すきな とうきかん</div><div class="name">サトミ</div>
+    <div class="role">おきゃくさま だいいちごう</div><div class="name">パンやの マチコ</div>
+    <div class="role">2かいめの きぎょうか</div><div class="name">ゴロー</div>
+    <div class="role">まもの あらため みとおし</div><div class="name">シキングリー</div>
+    <br>
+    <div class="role">あなたの かいしゃ</div><div class="name">${catName}</div>
+    <div class="role">プレイじかん</div><div class="name">${mins}ふん ${secs}びょう</div>
+    <br><br>
+    <div>きぎょうは ひとりで やらなくていい。</div>
+    <div>すうじの ふあんは プロに あずけて、</div>
+    <div>あなたは ゆめの ほうを むいて いてください。</div>
+    <br>
+    <div class="role">presented by</div>
+    <div class="name">うどう こうにんかいけいし・ぜいりし じむしょ</div>
+    <br><br>
+    <h2>Fin.</h2>
+  `;
+  creditScroll.style.transition = "none";
+  creditScroll.style.top = "100%";
+  requestAnimationFrame(()=>{
+    const h = creditScroll.offsetHeight;
+    creditScroll.style.transition = `top ${Math.max(28, h/28)}s linear`;
+    creditScroll.style.top = `-${h}px`;
+  });
+  setTimeout(showEndCard, 1000*Math.max(30, creditScroll.offsetHeight/28)+1500);
+  // allow skip with A
+  endSkipHandler = ()=>{ showEndCard(); };
+}
+let endSkipHandler = null;
+let endCardShown = false;
+function showEndCard(){
+  if(endCardShown) return;
+  endCardShown = true;
+  endSkipHandler = null;
+  creditScroll.style.display = "none";
+  endCard.style.display = "flex";
+  endCard.innerHTML = `
+    <div style="font-size:1.4em;">THANK YOU FOR PLAYING!</div>
+    <div>これから きぎょうする あなたへ。<br>
+    さいしょの なかまに、ぜいりしを。</div>
+    <div style="opacity:.8; font-size:.85em;">そうだんは おちゃを のみながら、おきがるに。<br>うどう こうにんかいけいし・ぜいりし じむしょ</div>
+    <div class="btn" id="replayBtn">もういちど あそぶ</div>
+  `;
+  document.getElementById("replayBtn").addEventListener("pointerdown", ()=>location.reload());
+}
+
+/* ---------- title / new game ---------- */
+const titleEl = document.getElementById("title");
+function startGame(){
+  titleEl.style.display = "none";
+  setHud(true);
+  G.mode = "play";
+  G.startTime = Date.now();
+  G.map = "home";
+  player.x = 2; player.y = 2; player.dir = "down";
+  setMoney(500000);
+  setObjective("…?");
+  fadeInOut(null, ()=>{});
+  runScript(introScript());
+}
+
+/* ---------- main loop ---------- */
+function loop(){
+  G.frame++;
+  if(G.mode==="title"){
+    drawTitleBG();
+    if(takePress("a")||takePress("b")){ sfx("sel"); startGame(); }
+  } else if(G.mode==="play"){
+    updatePlay();
+    drawWorld();
+  } else if(G.mode==="script"){
+    if(choiceHandler){ choiceHandler(); }
+    else if(takePress("a") || takePress("b")){ if(aWaiter){ const w=aWaiter; aWaiter=null; w(); } }
+    if(B.on && battleUI.style.display==="block") drawBattle();
+    else if(G.mode==="script") drawWorld();
+  } else if(G.mode==="battle"){
+    updateBattle();
+    drawBattle();
+  } else if(G.mode==="ending"){
+    if(endSkipHandler && (takePress("a"))) endSkipHandler();
+    cx.fillStyle = PAL[0]; cx.fillRect(0,0,160,144);
+  }
+  requestAnimationFrame(loop);
+}
+function drawTitleBG(){
+  cx.fillStyle = PAL[3]; cx.fillRect(0,0,160,144);
+  const t = Math.floor(G.frame/32)%2;
+  // small skyline strip along the bottom
+  cx.fillStyle = PAL[1];
+  [[4,106,20,22],[30,112,16,16],[52,102,18,26],[76,110,16,18],[98,104,20,24],[124,112,18,16],[146,106,12,22]].forEach(([x,y,w,h])=>{
+    cx.fillRect(x,y,w,h);
+  });
+  cx.fillStyle = PAL[t?3:2];
+  [[8,110],[15,110],[56,106],[62,106],[102,108],[109,108],[128,116],[8,118],[102,116]].forEach(([x,y])=>cx.fillRect(x,y,3,4));
+  // ground
+  cx.fillStyle = PAL[2];
+  cx.fillRect(0,128,160,16);
+  cx.fillStyle = PAL[1];
+  cx.fillRect(0,128,160,2);
+  // walking player + cat on the ground
+  const wx = (G.frame/2)%200 - 20;
+  cx.drawImage(SPB[(Math.floor(G.frame/8)%2)?"pRight1":"pRight0"], Math.floor(wx), 113);
+  cx.drawImage(SPB[(Math.floor(G.frame/10)%2)?"cat1":"cat0"], Math.floor(wx)-18, 115);
+}
+
+/* HUD hidden on title */
+loop();
+
+/* debug hooks (dev only) */
+window.DBG = { G, player, warp:(m,x,y)=>{G.map=m;player.x=x;player.y=y;playSong(MAPS[m].bgm);}, flags:G.flags, startBattle, startEnding, startGame };
+</script>
+</body>
+</html>
